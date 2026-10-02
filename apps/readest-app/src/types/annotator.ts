@@ -9,6 +9,7 @@ export type AnnotationToolType =
   | 'xray'
   | 'systemdictionary'
   | 'vocabulary'
+  | 'wordharvest'
   | 'translate'
   | 'tts'
   | 'proofread'

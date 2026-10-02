@@ -6,7 +6,7 @@ import { FiShare } from 'react-icons/fi';
 import { MdQrCode2 } from 'react-icons/md';
 import { FiImage } from 'react-icons/fi';
 import { PiHighlighterFill } from 'react-icons/pi';
-import { LuBookA, LuBookOpenText, LuBookPlus, LuScanSearch, LuSparkles } from 'react-icons/lu';
+import { LuBookA, LuBookOpenText, LuBookPlus, LuScanSearch, LuSparkles, LuSprout } from 'react-icons/lu';
 import { BsPencilSquare } from 'react-icons/bs';
 import { BsTranslate } from 'react-icons/bs';
 import { FaHeadphones } from 'react-icons/fa6';
@@ -102,6 +102,12 @@ export const annotationToolButtons = createAnnotationToolButtons([
     label: _('Add to Vocabulary'),
     tooltip: _('Add the selected word to the vocabulary list'),
     Icon: LuBookPlus,
+  },
+  {
+    type: 'wordharvest',
+    label: _('Learn with WordHarvest'),
+    tooltip: _('Look up selected vocabulary with WordHarvest'),
+    Icon: LuSprout,
   },
   {
     type: 'translate',

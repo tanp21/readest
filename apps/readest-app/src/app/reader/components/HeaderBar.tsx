@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PiScribbleLoop } from 'react-icons/pi';
 import { VscLibrary } from 'react-icons/vsc';
-import { MdOutlineMenu } from 'react-icons/md';
+import { MdOutlineMenu, MdManageSearch } from 'react-icons/md';
 
 import { Insets } from '@/types/misc';
 import { useEnv } from '@/context/EnvContext';
@@ -38,6 +38,7 @@ import TranslationToggler from './TranslationToggler';
 import DuoBookModeToggler from './DuoBookModeToggler';
 import ViewMenu from './ViewMenu';
 import SyncInfoDialog from './SyncInfoDialog';
+import { wordHarvestAvailable } from '@/services/wordharvest';
 
 interface HeaderBarProps {
   bookKey: string;
@@ -300,6 +301,18 @@ const HeaderBar: React.FC<HeaderBarProps> = ({
             <BookmarkToggler bookKey={bookKey} />
             <TranslationToggler bookKey={bookKey} />
             <DuoBookModeToggler bookKey={bookKey} />
+            {wordHarvestAvailable() && bookData?.bookDoc && !bookData.isFixedLayout && (
+              <button
+                title={_('Scan Current Chapter with WordHarvest')}
+                aria-label={_('Scan Current Chapter with WordHarvest')}
+                className='btn btn-ghost h-8 min-h-8 w-8 p-0'
+                onClick={() =>
+                  void eventDispatcher.dispatch('wordharvest-scan-chapter', { bookKey })
+                }
+              >
+                <MdManageSearch size={iconSize18} />
+              </button>
+            )}
           </div>
           {enableAnnotationQuickActions && (
             <Dropdown

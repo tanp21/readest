@@ -74,7 +74,8 @@ export function useTranslator({
       const cacheProvider =
         activeTranslator?.getCacheKey?.(sourceLanguage, targetLanguage, context) ??
         selectedProvider;
-      const textsToTranslate = enablePreprocessing ? preprocess(input) : input;
+      const textsToTranslate =
+        selectedProvider === 'wordharvest' ? input : enablePreprocessing ? preprocess(input) : input;
 
       if (textsToTranslate.length === 0 || textsToTranslate.every((t) => !t?.trim())) {
         return textsToTranslate;
@@ -109,7 +110,7 @@ export function useTranslator({
           ),
         );
 
-        return enablePolishing ? polish(results, targetLanguage) : results;
+        return selectedProvider === 'wordharvest' ? results : enablePolishing ? polish(results, targetLanguage) : results;
       }
 
       setLoading(true);
@@ -166,7 +167,7 @@ export function useTranslator({
         );
 
         setLoading(false);
-        return enablePolishing ? polish(results, targetLanguage) : results;
+        return selectedProvider === 'wordharvest' ? results : enablePolishing ? polish(results, targetLanguage) : results;
       } catch (err) {
         if (err instanceof Error && err.message.includes(ErrorCodes.DAILY_QUOTA_EXCEEDED)) {
           eventDispatcher.dispatch('toast', {
