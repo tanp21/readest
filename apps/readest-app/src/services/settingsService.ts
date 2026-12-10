@@ -1,3 +1,4 @@
+import packagePreferences from './wordharvest-preferences.json';
 import { mergeBookshelfStates, migrateBookshelfSettings } from '@/services/bookshelves/state';
 import { readPendingBookshelves } from '@/services/bookshelves/journal';
 import { FileSystem } from '@/types/system';
@@ -125,17 +126,20 @@ export function migrateLibraryThenSort(settings: SystemSettings): void {
 }
 
 export async function loadSettings(ctx: Context): Promise<SystemSettings> {
+  const preferences = packagePreferences as unknown as Partial<SystemSettings>;
   const defaultSettings: SystemSettings = {
     ...DEFAULT_SYSTEM_SETTINGS,
     ...(ctx.isMobile ? DEFAULT_MOBILE_SYSTEM_SETTINGS : {}),
+    ...preferences,
     version: SYSTEM_SETTINGS_VERSION,
     localBooksDir: await ctx.fs.getPrefix('Books'),
     koreaderSyncDeviceId: uuidv4(),
     globalReadSettings: {
       ...DEFAULT_READSETTINGS,
       ...(ctx.isMobile ? DEFAULT_MOBILE_READSETTINGS : {}),
+      ...preferences.globalReadSettings,
     },
-    globalViewSettings: getDefaultViewSettings(ctx),
+    globalViewSettings: { ...getDefaultViewSettings(ctx), ...preferences.globalViewSettings },
   } as SystemSettings;
 
   let settings = await safeLoadJSON<SystemSettings>(
