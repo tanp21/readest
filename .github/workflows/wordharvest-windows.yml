@@ -1,0 +1,81 @@
+# Builds the Windows companion that WordHarvest's setup-windows.ps1 would otherwise build on
+# every update, and publishes it as release `wordharvest-<commit>`. The steps mirror that
+# script: a debug build without bundling, with the frontend built first.
+name: WordHarvest Windows build
+
+on:
+  push:
+    branches: ['feat/wordharvest-integration*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wordharvest-windows-${{ github.sha }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 240
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: wordharvest-${{ github.sha }}
+      ASSET: readest-wordharvest-windows-x64.exe
+    steps:
+      - name: Skip when this commit is already published
+        id: existing
+        shell: pwsh
+        run: |
+          gh release view $env:TAG --repo $env:GITHUB_REPOSITORY *> $null
+          "found=$($LASTEXITCODE -eq 0)".ToLower() >> $env:GITHUB_OUTPUT
+          exit 0
+
+      - uses: actions/checkout@v4
+        if: steps.existing.outputs.found != 'true'
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-node@v4
+        if: steps.existing.outputs.found != 'true'
+        with:
+          node-version: 26.10.0
+
+      - name: Install pnpm and Rust
+        if: steps.existing.outputs.found != 'true'
+        shell: pwsh
+        run: |
+          npm install --global pnpm@11.1.1
+          rustup toolchain install stable --profile minimal --target x86_64-pc-windows-msvc
+          rustup default stable
+
+      - name: Build
+        if: steps.existing.outputs.found != 'true'
+        shell: pwsh
+        run: |
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Readest dependencies failed.' }
+          Push-Location apps/readest-app
+          $config = Join-Path $env:RUNNER_TEMP 'wordharvest-readest-build.json'
+          [IO.File]::WriteAllText($config, '{"build":{"beforeBuildCommand":""}}')
+          pnpm build
+          if ($LASTEXITCODE -ne 0) { throw 'Readest frontend build failed.' }
+          & './node_modules/.bin/tauri.cmd' build --debug --no-bundle --config $config
+          if ($LASTEXITCODE -ne 0) { throw 'Readest native build failed.' }
+          Pop-Location
+
+      - name: Publish
+        if: steps.existing.outputs.found != 'true'
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'release'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          $exe = Join-Path $dir $env:ASSET
+          Copy-Item target/debug/readest.exe $exe
+          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -LiteralPath "$exe.sha256" -Value "$hash  $env:ASSET" -NoNewline
+          gh release create $env:TAG $exe "$exe.sha256" --repo $env:GITHUB_REPOSITORY `
+            --target $env:GITHUB_SHA --prerelease `
+            --title "WordHarvest Windows build $($env:GITHUB_SHA.Substring(0, 9))" `
+            --notes "Debug build of $env:GITHUB_SHA for WordHarvest's setup-windows.ps1."
+          if ($LASTEXITCODE -ne 0) { throw 'Publishing the release failed.' }
