@@ -3,7 +3,7 @@ import { isTauriAppPlatform } from '@/services/environment';
 import { getOSPlatform } from '@/utils/misc';
 
 export const wordHarvestAvailable = () =>
-  isTauriAppPlatform() && typeof navigator !== 'undefined' && getOSPlatform() === 'windows';
+  isTauriAppPlatform() && typeof navigator !== 'undefined' && ['windows', 'linux'].includes(getOSPlatform());
 
 export interface WordHarvestSource {
   bookKey: string;
@@ -81,13 +81,13 @@ export interface WordHarvestChapterScanSnapshot {
 
 async function request<T>(operation: string, body: object = {}): Promise<T> {
   if (!wordHarvestAvailable())
-    throw new Error('WordHarvest integration requires Readest on Windows.');
+    throw new Error('WordHarvest integration requires Readest on Windows or Linux.');
   return invoke<T>('wordharvest_request', { operation, body });
 }
 
 export async function setWordHarvestToken(token: string): Promise<void> {
   if (!wordHarvestAvailable())
-    throw new Error('WordHarvest integration requires Readest on Windows.');
+    throw new Error('WordHarvest integration requires Readest on Windows or Linux.');
   await invoke('wordharvest_set_token', { token });
 }
 

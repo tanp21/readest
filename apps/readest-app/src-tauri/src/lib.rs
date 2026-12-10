@@ -69,7 +69,7 @@ mod transfer_file;
 mod web_browser;
 #[cfg(desktop)]
 mod window_state;
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "linux"))]
 mod wordharvest;
 #[cfg(target_os = "windows")]
 use tauri::webview::ScrollBarStyle;
@@ -675,9 +675,9 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_oauth::init())
         .invoke_handler(tauri::generate_handler![
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "linux"))]
             wordharvest::wordharvest_set_token,
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "linux"))]
             wordharvest::wordharvest_request,
             start_server,
             download_file,
