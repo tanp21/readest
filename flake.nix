@@ -127,7 +127,10 @@
 
               env = {
                 GDK_BACKEND = "x11";
-                LD_LIBRARY_PATH = lib.makeLibraryPath buildInputs;
+                # libstdc++ too: the CEF build links it, and nothing puts it on the
+                # dev binary's RUNPATH (target/debug/Readest fails to start without it).
+                LD_LIBRARY_PATH = lib.makeLibraryPath (buildInputs
+                  ++ optionals (!isDarwin) [ pkgs.stdenv.cc.cc.lib ]);
 
                 PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
                 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = 1;
