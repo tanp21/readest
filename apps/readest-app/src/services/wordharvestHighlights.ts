@@ -1,11 +1,32 @@
 import type { BookNote } from '@/types/book';
 
-// Both colors are outside Readest's standard red/yellow/green/blue/violet palette.
-export const WORDHARVEST_SUGGESTED_COLOR = '#C9B5A7';
+// These colors are outside Readest's standard red/yellow/green/blue/violet palette.
+export const WORDHARVEST_SUGGESTED_COLOR = '#E5C07B';
 export const WORDHARVEST_LEARNING_COLOR = '#82C7BE';
 /** Looked-up words kept as highlights, without a card. */
-export const WORDHARVEST_KEPT_COLOR = '#B9B4CF';
+export const WORDHARVEST_KEPT_COLOR = '#C9B5A7';
 const LEGACY_SCAN_COLOR = '#80CBC4';
+// Before kept words took the grey-beige, suggestions used it and kept words a lavender.
+const PREVIOUS_SUGGESTED_COLOR = '#C9B5A7';
+const PREVIOUS_KEPT_COLOR = '#B9B4CF';
+
+const statusColor = (status: string | undefined) =>
+  status === 'suggested'
+    ? WORDHARVEST_SUGGESTED_COLOR
+    : status === 'kept'
+      ? WORDHARVEST_KEPT_COLOR
+      : WORDHARVEST_LEARNING_COLOR;
+
+/** The current color for a note still carrying a previous WordHarvest color, if any. */
+const upgradedColor = (note: BookNote): string | undefined => {
+  const color = note.color?.toUpperCase();
+  if (color === PREVIOUS_KEPT_COLOR) return WORDHARVEST_KEPT_COLOR;
+  if (!note.wordHarvest) return undefined;
+  if (color === LEGACY_SCAN_COLOR) return statusColor(note.wordHarvest.status);
+  if (color === PREVIOUS_SUGGESTED_COLOR && note.wordHarvest.status === 'suggested')
+    return WORDHARVEST_SUGGESTED_COLOR;
+  return undefined;
+};
 
 export const markWordHarvestNoteLearning = (note: BookNote, updatedAt: number): BookNote => ({
   ...note,
@@ -40,19 +61,19 @@ export const applyWordHarvestLearningDecisions = (
   return { notes: updated, changed };
 };
 
-/** Recolor scan notes made before suggested and learned terms had separate colors. */
+/**
+ * Recolor notes still carrying a previous WordHarvest color: legacy single-color
+ * scan notes, and the suggested/kept colors before kept words took the
+ * grey-beige. Colors the reader chose are left alone.
+ */
 export const upgradeLegacyWordHarvestColors = (
   notes: BookNote[],
   updatedAt: number,
 ): { notes: BookNote[]; changed: Array<{ before: BookNote; after: BookNote }> } => {
   const changed: Array<{ before: BookNote; after: BookNote }> = [];
   const upgraded = notes.map((note) => {
-    if (note.deletedAt || !note.wordHarvest || note.color?.toUpperCase() !== LEGACY_SCAN_COLOR)
-      return note;
-    const color =
-      note.wordHarvest.status === 'suggested'
-        ? WORDHARVEST_SUGGESTED_COLOR
-        : WORDHARVEST_LEARNING_COLOR;
+    const color = note.deletedAt ? undefined : upgradedColor(note);
+    if (!color) return note;
     const after = { ...note, color, updatedAt };
     changed.push({ before: note, after });
     return after;
