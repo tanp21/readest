@@ -223,7 +223,8 @@ export interface BookNote {
     term: string;
     context: string;
     senseKey?: string;
-    status: 'suggested' | 'learning';
+    /** kept: looked up and kept as a highlight, without a card. */
+    status: 'suggested' | 'learning' | 'kept';
     /** Last generated body; an edited annotation is never replaced on rescan. */
     generatedNote?: string;
   };

@@ -4,9 +4,27 @@ import type { Position } from '@/utils/sel';
 import {
   learnWordHarvest,
   lookupWordHarvest,
+  type WordHarvestLookupAction,
   type WordHarvestLookupRequest,
   type WordHarvestLookupResult,
 } from '@/services/wordharvest';
+
+type ActionKey = 'keep' | 'receptive' | 'productive' | 'known';
+// A lookup stores nothing until one of these is chosen (WordHarvest Decision 9).
+const ACTIONS: Array<{ key: ActionKey; label: string; choice: WordHarvestLookupAction }> = [
+  { key: 'keep', label: 'Keep highlight', choice: { action: 'keep' } },
+  {
+    key: 'receptive',
+    label: 'Learn · recognition',
+    choice: { action: 'learn', cardType: 'receptive' },
+  },
+  {
+    key: 'productive',
+    label: 'Learn · speaking/writing',
+    choice: { action: 'learn', cardType: 'productive' },
+  },
+  { key: 'known', label: 'Known', choice: { action: 'known' } },
+];
 
 interface Props {
   request: WordHarvestLookupRequest;
@@ -15,7 +33,7 @@ interface Props {
   width: number;
   height: number;
   onDismiss: () => void;
-  onAddNote: (note: string) => void;
+  onAddNote: (note: string, kept?: boolean) => void;
 }
 
 export default function WordHarvestPopup({
@@ -54,19 +72,24 @@ export default function WordHarvestPopup({
     };
   }, [request, retry]);
 
-  const addCard = async (): Promise<boolean> => {
+  const decide = async (key: ActionKey): Promise<boolean> => {
     if (!result || saving) return false;
     if (saveStatus) return true;
+    const { choice } = ACTIONS.find((item) => item.key === key)!;
     setSaving(true);
     setError('');
     try {
-      const saved = await learnWordHarvest(result.lookupId);
+      const saved = await learnWordHarvest(result.lookupId, choice);
       setSaveStatus(
-        saved.ankiState === 'synced'
-          ? 'Added to Anki.'
-          : saved.ankiState === 'error'
-            ? 'Saved in WordHarvest. Anki needs a retry there.'
-            : 'Saved in WordHarvest. Waiting for Anki.',
+        saved.status === 'kept'
+          ? 'Kept: it stays highlighted wherever you meet it again.'
+          : saved.status === 'known'
+            ? 'Marked this meaning as known.'
+            : saved.ankiState === 'synced'
+              ? 'Added to Anki.'
+              : saved.ankiState === 'error'
+                ? 'Saved in WordHarvest. Anki needs a retry there.'
+                : 'Saved in WordHarvest. Waiting for Anki.',
       );
       return true;
     } catch (cause) {
@@ -77,8 +100,8 @@ export default function WordHarvestPopup({
     }
   };
 
-  const addNote = async () => {
-    if (!result || saving || !(await addCard())) return;
+  const choose = async (key: ActionKey) => {
+    if (!result || saving || !(await decide(key)) || key === 'known') return;
     const examples = result.examples.map((example) => `• ${example}`).join('  \n');
     const note = [
       `**${result.canonicalTerm}**${result.partOfSpeech ? ` · *${result.partOfSpeech}*` : ''}`,
@@ -90,8 +113,9 @@ export default function WordHarvestPopup({
     ]
       .filter(Boolean)
       .join('  \n');
-    onAddNote(note);
+    onAddNote(note, key === 'keep');
   };
+  const preselected: ActionKey = result?.use === 'productive' ? 'productive' : 'receptive';
 
   return (
     <Popup
@@ -136,21 +160,28 @@ export default function WordHarvestPopup({
           </ul>
           <p className='mt-3 text-xs opacity-70'>Context: {request.sentence}</p>
           <div className='mt-3 flex flex-wrap gap-2'>
-            <button className='btn btn-contrast' disabled={saving} onClick={() => void addNote()}>
-              {saving ? 'Saving…' : 'Learn'}
-            </button>
             {saveStatus ? (
               <p role='status' className='self-center'>
                 {saveStatus}
               </p>
             ) : (
-              <button
-                className='btn btn-ghost eink-bordered'
-                disabled={saving}
-                onClick={() => void addCard()}
-              >
-                {saving ? 'Adding…' : 'Add Anki card'}
-              </button>
+              ACTIONS.map((item) => (
+                <button
+                  key={item.key}
+                  className={
+                    item.key === preselected ? 'btn btn-contrast' : 'btn btn-ghost eink-bordered'
+                  }
+                  disabled={saving}
+                  onClick={() => void choose(item.key)}
+                >
+                  {item.label}
+                </button>
+              ))
+            )}
+            {saving && (
+              <p role='status' className='self-center'>
+                Saving…
+              </p>
             )}
           </div>
         </>

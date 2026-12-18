@@ -172,6 +172,7 @@ import {
   markWordHarvestNoteLearning,
   upgradeLegacyWordHarvestColors,
   WORDHARVEST_LEARNING_COLOR,
+  WORDHARVEST_KEPT_COLOR,
   WORDHARVEST_SUGGESTED_COLOR,
 } from '@/services/wordharvestHighlights';
 import type { SectionItem } from '@/libs/document';
@@ -319,7 +320,9 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
     null,
   );
   const [showDeepLPopup, setShowDeepLPopup] = useState(false);
-  const [wordHarvestTranslationContext, setWordHarvestTranslationContext] = useState<WordHarvestTranslationContext | undefined>();
+  const [wordHarvestTranslationContext, setWordHarvestTranslationContext] = useState<
+    WordHarvestTranslationContext | undefined
+  >();
   const [showProofreadPopup, setShowProofreadPopup] = useState(false);
   const [trianglePosition, setTrianglePosition] = useState<Position>();
   const [annotPopupPosition, setAnnotPopupPosition] = useState<Position>();
@@ -382,7 +385,8 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
     const refresh = async () => {
       if (busy) return;
       const notes = getConfig(bookKey)?.booknotes ?? [];
-      if (!notes.some((note) => !note.deletedAt && note.wordHarvest?.status === 'suggested')) return;
+      if (!notes.some((note) => !note.deletedAt && note.wordHarvest?.status === 'suggested'))
+        return;
       busy = true;
       try {
         const { decisions } = await getWordHarvestCandidateStatus(bookKey);
@@ -390,7 +394,9 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
         const current = getConfig(bookKey);
         if (!current) return;
         const { notes: updated, changed } = applyWordHarvestLearningDecisions(
-          current.booknotes ?? [], decisions, Date.now(),
+          current.booknotes ?? [],
+          decisions,
+          Date.now(),
         );
         if (!changed.length) return;
         const updatedConfig = updateBooknotes(bookKey, updated);
@@ -402,8 +408,9 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
             readerView?.addAnnotation(after);
           });
         }
-        setAnnotationNotes((items) => items.map((note) =>
-          changed.find(({ before }) => before.id === note.id)?.after ?? note));
+        setAnnotationNotes((items) =>
+          items.map((note) => changed.find(({ before }) => before.id === note.id)?.after ?? note),
+        );
       } catch {
         // Pairing and availability can change while the book stays open.
       } finally {
@@ -412,7 +419,10 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
     };
     void refresh();
     const timer = window.setInterval(() => void refresh(), 3000);
-    return () => { active = false; window.clearInterval(timer); };
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
   }, [bookKey, envConfig, getConfig, getViewsById, saveConfig, settings, updateBooknotes]);
 
   const persistChapterSuggestions = useCallback(
@@ -442,12 +452,20 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
       const refreshed: Array<{ before: BookNote; after: BookNote }> = [];
       for (const suggestion of suggestions) {
         const pair = `${suggestion.term.toLocaleLowerCase()}\n${suggestion.context.toLocaleLowerCase()}`;
-        if (ignored.has(`${pair}\n${suggestion.senseKey}`) ||
-            ((senseCounts.get(pair) ?? 0) === 1 && ignored.has(`${pair}\n`))) continue;
+        if (
+          ignored.has(`${pair}\n${suggestion.senseKey}`) ||
+          ((senseCounts.get(pair) ?? 0) === 1 && ignored.has(`${pair}\n`))
+        )
+          continue;
         for (const occurrence of suggestion.occurrences) {
           const anchor = anchors.get(occurrence.sentenceId);
           if (!anchor) continue;
-          for (const cfi of findChapterOccurrenceCfis(section, anchor, occurrence.surfaceForm, occurrence.occurrenceIndex)) {
+          for (const cfi of findChapterOccurrenceCfis(
+            section,
+            anchor,
+            occurrence.surfaceForm,
+            occurrence.occurrenceIndex,
+          )) {
             const definition = [
               `**${suggestion.term}**${suggestion.partOfSpeech ? ` · *${suggestion.partOfSpeech}*` : ''}`,
               '',
@@ -464,21 +482,27 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
             ].join('\n');
             const savedIndex = existing.findIndex(
               (note) =>
-                !note.deletedAt && note.wordHarvest?.term === suggestion.term &&
+                !note.deletedAt &&
+                note.wordHarvest?.term === suggestion.term &&
                 (note.wordHarvest.senseKey === suggestion.senseKey ||
-                  (!note.wordHarvest.senseKey && (senseCounts.get(pair) ?? 0) === 1)) && note.cfi === cfi,
+                  (!note.wordHarvest.senseKey && (senseCounts.get(pair) ?? 0) === 1)) &&
+                note.cfi === cfi,
             );
             if (savedIndex >= 0) {
               const saved = existing[savedIndex]!;
               const metadata = saved.wordHarvest;
               if (!metadata) continue;
-              const generated = metadata.status === 'suggested' && metadata.generatedNote === saved.note;
+              const generated =
+                metadata.status === 'suggested' && metadata.generatedNote === saved.note;
               if (!metadata.senseKey || (generated && saved.note !== definition)) {
                 const updated = {
                   ...saved,
                   note: generated ? definition : saved.note,
-                  wordHarvest: { ...metadata, senseKey: suggestion.senseKey,
-                    generatedNote: generated ? definition : metadata.generatedNote },
+                  wordHarvest: {
+                    ...metadata,
+                    senseKey: suggestion.senseKey,
+                    generatedNote: generated ? definition : metadata.generatedNote,
+                  },
                   updatedAt: now,
                 };
                 existing[savedIndex] = updated;
@@ -492,14 +516,17 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
               cfi,
               text: occurrence.surfaceForm,
               style: 'highlight',
-              color: WORDHARVEST_SUGGESTED_COLOR,
+              color:
+                suggestion.decision === 'kept'
+                  ? WORDHARVEST_KEPT_COLOR
+                  : WORDHARVEST_SUGGESTED_COLOR,
               note: definition,
               page: getBookProgress(bookKey)?.page ?? 0,
               wordHarvest: {
                 term: suggestion.term,
                 context: suggestion.context,
                 senseKey: suggestion.senseKey,
-                status: 'suggested',
+                status: suggestion.decision === 'kept' ? 'kept' : 'suggested',
                 generatedNote: definition,
               },
               createdAt: now,
@@ -526,82 +553,85 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
     [bookData.bookDoc],
   );
 
-  const handleRunChapterScan = useCallback(async (selectedIndex: number) => {
-    const bookDoc = bookData.bookDoc;
-    if (!bookDoc || bookData.isFixedLayout || chapterScanBusy) return;
-    const section = bookDoc.sections[selectedIndex];
-    const chapterLabel = chapterOptions.find((option) => option.index === selectedIndex)?.label;
-    if (!section || !chapterLabel) return;
-    setChapterScanSelection(null);
-    setChapterScanBusy(true);
-    setChapterScan({
-      scanId: '',
-      status: 'queued',
-      completed: 0,
-      total: 0,
-      error: `Preparing ${chapterLabel}…`,
-      suggestions: [],
-    });
-    scanCancelledRef.current = false;
-    try {
-      const document = await section.createDocument();
-      const extracted = collectChapterScanText(document);
-      if (!extracted.sentences.length)
-        throw new Error(`No readable text found in ${chapterLabel}.`);
-      const result = await startWordHarvestChapterScan({
-        source: {
-          bookKey,
-          title: String(bookDoc.metadata.title ?? bookData.book?.title ?? ''),
-          author: String(bookDoc.metadata.author ?? bookData.book?.author ?? ''),
-          locator: section.href ?? section.id,
-        },
-        chapterLabel,
-        sentences: extracted.sentences,
-      });
-      setChapterScan(result);
-      let snapshot = result;
-      while (
-        !scanCancelledRef.current &&
-        ['queued', 'scanning', 'enriching'].includes(snapshot.status)
-      ) {
-        await new Promise((resolve) => window.setTimeout(resolve, 900));
-        snapshot = await getWordHarvestChapterScan(result.scanId);
-        setChapterScan(snapshot);
-      }
-      if (snapshot.status === 'done' || snapshot.status === 'partial') {
-        const count = await persistChapterSuggestions(
-          snapshot.suggestions,
-          section,
-          extracted.anchors,
-        );
-        setChapterScan({
-          ...snapshot,
-          error: count
-            ? `Added or refreshed ${count} vocabulary highlights.`
-            : 'No new vocabulary highlights found.',
-        });
-      }
-    } catch (error) {
+  const handleRunChapterScan = useCallback(
+    async (selectedIndex: number) => {
+      const bookDoc = bookData.bookDoc;
+      if (!bookDoc || bookData.isFixedLayout || chapterScanBusy) return;
+      const section = bookDoc.sections[selectedIndex];
+      const chapterLabel = chapterOptions.find((option) => option.index === selectedIndex)?.label;
+      if (!section || !chapterLabel) return;
+      setChapterScanSelection(null);
+      setChapterScanBusy(true);
       setChapterScan({
         scanId: '',
-        status: 'error',
+        status: 'queued',
         completed: 0,
         total: 0,
-        error: error instanceof Error ? error.message : String(error),
+        error: `Preparing ${chapterLabel}…`,
         suggestions: [],
       });
-    } finally {
-      setChapterScanBusy(false);
-    }
-  }, [
-    bookData.book,
-    bookData.bookDoc,
-    bookData.isFixedLayout,
-    bookKey,
-    chapterScanBusy,
-    chapterOptions,
-    persistChapterSuggestions,
-  ]);
+      scanCancelledRef.current = false;
+      try {
+        const document = await section.createDocument();
+        const extracted = collectChapterScanText(document);
+        if (!extracted.sentences.length)
+          throw new Error(`No readable text found in ${chapterLabel}.`);
+        const result = await startWordHarvestChapterScan({
+          source: {
+            bookKey,
+            title: String(bookDoc.metadata.title ?? bookData.book?.title ?? ''),
+            author: String(bookDoc.metadata.author ?? bookData.book?.author ?? ''),
+            locator: section.href ?? section.id,
+          },
+          chapterLabel,
+          sentences: extracted.sentences,
+        });
+        setChapterScan(result);
+        let snapshot = result;
+        while (
+          !scanCancelledRef.current &&
+          ['queued', 'scanning', 'enriching'].includes(snapshot.status)
+        ) {
+          await new Promise((resolve) => window.setTimeout(resolve, 900));
+          snapshot = await getWordHarvestChapterScan(result.scanId);
+          setChapterScan(snapshot);
+        }
+        if (snapshot.status === 'done' || snapshot.status === 'partial') {
+          const count = await persistChapterSuggestions(
+            snapshot.suggestions,
+            section,
+            extracted.anchors,
+          );
+          setChapterScan({
+            ...snapshot,
+            error: count
+              ? `Added or refreshed ${count} vocabulary highlights.`
+              : 'No new vocabulary highlights found.',
+          });
+        }
+      } catch (error) {
+        setChapterScan({
+          scanId: '',
+          status: 'error',
+          completed: 0,
+          total: 0,
+          error: error instanceof Error ? error.message : String(error),
+          suggestions: [],
+        });
+      } finally {
+        setChapterScanBusy(false);
+      }
+    },
+    [
+      bookData.book,
+      bookData.bookDoc,
+      bookData.isFixedLayout,
+      bookKey,
+      chapterScanBusy,
+      chapterOptions,
+      persistChapterSuggestions,
+    ],
+  );
 
   useEffect(() => {
     const onScanRequest = (event: CustomEvent) => {
@@ -2438,10 +2468,10 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
     ],
   );
 
-  const handleWordHarvestAddNote = (note: string) => {
+  const handleWordHarvestAddNote = (note: string, kept = false) => {
     setShowWordHarvestPopup(false);
     setShowAnnotPopup(true);
-    handleAnnotate(note, WORDHARVEST_LEARNING_COLOR, 'highlight');
+    handleAnnotate(note, kept ? WORDHARVEST_KEPT_COLOR : WORDHARVEST_LEARNING_COLOR, 'highlight');
   };
 
   // The pencil on a note bubble edits that note in the same editor the Annotate
@@ -2653,8 +2683,10 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
     if (selection.text.trim().length <= 120) {
       try {
         context = buildWordHarvestLookup(selection, {
-          bookKey, title: bookData.book?.title || 'Untitled book',
-          author: bookData.book?.author || '', locator: '',
+          bookKey,
+          title: bookData.book?.title || 'Untitled book',
+          author: bookData.book?.author || '',
+          locator: '',
         });
       } catch {
         // The translator still handles a passage when sentence anchoring is unavailable.
@@ -3502,7 +3534,10 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
         >
           <div className='space-y-4 pb-4 text-base-content'>
             <p className='text-sm'>
-              Ready to scan the current chapter: <strong>{chapterOptions.find((option) => option.index === detectedChapterIndex)?.label}</strong>
+              Ready to scan the current chapter:{' '}
+              <strong>
+                {chapterOptions.find((option) => option.index === detectedChapterIndex)?.label}
+              </strong>
             </p>
             <label className='form-control block'>
               <span className='label-text mb-2 block font-medium'>Chapter to scan</span>
@@ -3518,7 +3553,10 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
                 ))}
               </select>
             </label>
-            <p className='text-xs text-base-content/65'>Choose another chapter if the detected one is incorrect. Scanning starts only after confirmation.</p>
+            <p className='text-xs text-base-content/65'>
+              Choose another chapter if the detected one is incorrect. Scanning starts only after
+              confirmation.
+            </p>
             <div className='flex justify-end gap-2'>
               <button className='btn btn-ghost' onClick={() => setChapterScanSelection(null)}>
                 Cancel

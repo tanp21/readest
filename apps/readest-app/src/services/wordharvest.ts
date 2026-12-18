@@ -3,7 +3,9 @@ import { isTauriAppPlatform } from '@/services/environment';
 import { getOSPlatform } from '@/utils/misc';
 
 export const wordHarvestAvailable = () =>
-  isTauriAppPlatform() && typeof navigator !== 'undefined' && ['windows', 'linux'].includes(getOSPlatform());
+  isTauriAppPlatform() &&
+  typeof navigator !== 'undefined' &&
+  ['windows', 'linux'].includes(getOSPlatform());
 
 export interface WordHarvestSource {
   bookKey: string;
@@ -30,13 +32,22 @@ export interface WordHarvestLookupResult {
   definitionEn: string;
   meaningVi: string;
   examples: string[];
+  /** Suggested learning use; preselects one Learn action. */
+  use?: 'productive' | 'receptive' | '';
 }
 
 export interface WordHarvestLearnResult {
-  candidateId: number;
-  vocabularyId: number;
-  ankiState: 'pending' | 'synced' | 'error';
+  candidateId?: number;
+  vocabularyId?: number;
+  ankiState?: 'pending' | 'synced' | 'error';
+  status?: 'kept' | 'known';
 }
+
+/** The four lookup actions; a lookup stores nothing until one is chosen. */
+export type WordHarvestLookupAction =
+  | { action: 'keep' }
+  | { action: 'learn'; cardType: 'receptive' | 'productive' }
+  | { action: 'known' };
 
 export interface WordHarvestChapterSentence {
   id: string;
@@ -68,6 +79,10 @@ export interface WordHarvestChapterSuggestion {
   cefr: string;
   context: string;
   occurrences: WordHarvestChapterOccurrence[];
+  /** kept suggestions are looked-up words shown with their own highlight. */
+  decision?: string;
+  use?: string;
+  reason?: string;
 }
 
 export interface WordHarvestChapterScanSnapshot {
@@ -94,8 +109,10 @@ export async function setWordHarvestToken(token: string): Promise<void> {
 export const pingWordHarvest = () => request<{ protocolVersion: number }>('ping');
 export const lookupWordHarvest = (body: WordHarvestLookupRequest) =>
   request<WordHarvestLookupResult>('lookup', body);
-export const learnWordHarvest = (lookupId: string) =>
-  request<WordHarvestLearnResult>('learn', { lookupId });
+export const learnWordHarvest = (
+  lookupId: string,
+  choice: WordHarvestLookupAction = { action: 'learn', cardType: 'receptive' },
+) => request<WordHarvestLearnResult>('learn', { lookupId, ...choice });
 export const startWordHarvestChapterScan = (body: WordHarvestChapterScanRequest) =>
   request<WordHarvestChapterScanSnapshot>('scan_start', body);
 export const getWordHarvestChapterScan = (scanId: string) =>
@@ -108,11 +125,16 @@ export const decideWordHarvestChapterCandidate = (
   action: 'learn' | 'ignore',
   senseKey?: string,
 ) =>
-  request<{ status: string; ankiState: string }>('candidate_feedback', { term, context, senseKey, action });
+  request<{ status: string; ankiState: string }>('candidate_feedback', {
+    term,
+    context,
+    senseKey,
+    action,
+  });
 export const getWordHarvestCandidateStatus = (bookKey: string) =>
-  request<{ decisions: Array<{ term: string; context: string; senseKey: string; decision: string }> }>(
-    'candidate_status', { bookKey },
-  );
+  request<{
+    decisions: Array<{ term: string; context: string; senseKey: string; decision: string }>;
+  }>('candidate_status', { bookKey });
 export interface WordHarvestTranslationContext {
   sentence: string;
   before: string[];
