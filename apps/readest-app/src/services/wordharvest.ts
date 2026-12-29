@@ -92,6 +92,8 @@ export interface WordHarvestChapterScanSnapshot {
   total: number;
   error: string | null;
   suggestions: WordHarvestChapterSuggestion[];
+  /** Device whose scan of the same chapter this one waits for. */
+  waitingFor?: string;
 }
 
 async function request<T>(operation: string, body: object = {}): Promise<T> {
@@ -119,6 +121,8 @@ export const getWordHarvestChapterScan = (scanId: string) =>
   request<WordHarvestChapterScanSnapshot>('scan_status', { scanId });
 export const cancelWordHarvestChapterScan = (scanId: string) =>
   request<{ status: string }>('scan_cancel', { scanId });
+export const scanWordHarvestChapterAnyway = (scanId: string) =>
+  request<{ status: string }>('scan_anyway', { scanId });
 export const decideWordHarvestChapterCandidate = (
   term: string,
   context: string,

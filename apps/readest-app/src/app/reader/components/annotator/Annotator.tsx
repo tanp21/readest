@@ -162,6 +162,7 @@ import {
   decideWordHarvestChapterCandidate,
   getWordHarvestChapterScan,
   getWordHarvestCandidateStatus,
+  scanWordHarvestChapterAnyway,
   startWordHarvestChapterScan,
   type WordHarvestChapterScanSnapshot,
   type WordHarvestChapterSuggestion,
@@ -3578,7 +3579,9 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
               <div className='font-semibold'>WordHarvest · chapter scan</div>
               <div className='mt-1 text-sm text-base-content/70'>
                 {chapterScan.error ||
-                  `${chapterScan.status === 'done' ? 'Finished' : chapterScan.status} · ${chapterScan.completed}/${chapterScan.total}`}
+                  (chapterScanBusy && chapterScan.waitingFor
+                    ? `${chapterScan.waitingFor} is scanning this`
+                    : `${chapterScan.status === 'done' ? 'Finished' : chapterScan.status} · ${chapterScan.completed}/${chapterScan.total}`)}
               </div>
               {chapterScanBusy && chapterScan.total > 0 && (
                 <progress
@@ -3597,6 +3600,14 @@ const Annotator: React.FC<{ bookKey: string; contentInsets: Insets; gridInsets?:
             </button>
           </div>
           <div className='mt-3 flex justify-end gap-2'>
+            {chapterScanBusy && chapterScan.scanId && chapterScan.waitingFor && (
+              <button
+                className='btn btn-ghost btn-sm'
+                onClick={() => void scanWordHarvestChapterAnyway(chapterScan.scanId)}
+              >
+                Scan anyway
+              </button>
+            )}
             {chapterScanBusy && chapterScan.scanId && (
               <button
                 className='btn btn-ghost btn-sm'

@@ -57,6 +57,7 @@ pub async fn wordharvest_request<R: Runtime>(
         "scan_start" => "/readest/v1/scans/start",
         "scan_status" => "/readest/v1/scans/status",
         "scan_cancel" => "/readest/v1/scans/cancel",
+        "scan_anyway" => "/readest/v1/scans/anyway",
         "candidate_feedback" => "/readest/v1/candidates/feedback",
         "candidate_status" => "/readest/v1/candidates/status",
         _ => return Err("Unknown WordHarvest operation.".into()),
