@@ -51,6 +51,8 @@ export default defineConfig({
     // Worker threads start a test file faster than forked processes: the
     // full suite ran in 296 s against 324 s with forks.
     pool: 'threads',
+    // Node 25+ defines its own localStorage global, which hides jsdom's.
+    execArgv: ['--no-experimental-webstorage'],
     environment: 'jsdom',
     silent: 'passed-only',
     // Bundle the heaviest dependencies once rather than loading their files

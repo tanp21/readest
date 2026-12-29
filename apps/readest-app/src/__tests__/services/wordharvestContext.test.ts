@@ -9,6 +9,7 @@ describe('WordHarvest sentence context', () => {
       sentence: 'He ran home after dark.',
       before: ['She ran to the door.'],
       after: ['They rested.'],
+      occurrenceIndex: 0,
     });
   });
 
