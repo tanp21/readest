@@ -6,7 +6,14 @@ import { FiShare } from 'react-icons/fi';
 import { MdQrCode2 } from 'react-icons/md';
 import { FiImage } from 'react-icons/fi';
 import { PiHighlighterFill } from 'react-icons/pi';
-import { LuBookA, LuBookOpenText, LuBookPlus, LuScanSearch, LuSparkles, LuSprout } from 'react-icons/lu';
+import {
+  LuBookA,
+  LuBookOpenText,
+  LuBookPlus,
+  LuScanSearch,
+  LuSparkles,
+  LuSprout,
+} from 'react-icons/lu';
 import { BsPencilSquare } from 'react-icons/bs';
 import { BsTranslate } from 'react-icons/bs';
 import { FaHeadphones } from 'react-icons/fa6';

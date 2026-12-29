@@ -5,13 +5,16 @@ const clean = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 export function sentenceContext(text: string, offset: number, selection: string) {
   const segments = Array.from(new Intl.Segmenter('en', { granularity: 'sentence' }).segment(text));
-  const index = segments.findIndex(({ index: start, segment }) => offset >= start && offset < start + segment.length);
+  const index = segments.findIndex(
+    ({ index: start, segment }) => offset >= start && offset < start + segment.length,
+  );
   if (index < 0) throw new Error('Could not find the selected sentence.');
   const target = clean(segments[index]!.segment);
   if (!target.toLocaleLowerCase().includes(clean(selection).toLocaleLowerCase())) {
     throw new Error('Could not match the selection to its sentence.');
   }
-  if (target.length > 2_000) throw new Error('The selected sentence is too long for a contextual lookup.');
+  if (target.length > 2_000)
+    throw new Error('The selected sentence is too long for a contextual lookup.');
   const localOffset = Math.max(0, offset - segments[index]!.index);
   const targetOffset = clean(segments[index]!.segment.slice(0, localOffset)).length;
   const lower = target.toLocaleLowerCase();
@@ -23,8 +26,14 @@ export function sentenceContext(text: string, offset: number, selection: string)
     const after = lower[match + needle.length] ?? '';
     if (!/[\p{L}\p{N}]/u.test(before) && !/[\p{L}\p{N}]/u.test(after)) occurrenceIndex++;
   }
-  const before = segments.slice(Math.max(0, index - 3), index).map(({ segment }) => clean(segment)).filter(Boolean);
-  const after = segments.slice(index + 1, index + 4).map(({ segment }) => clean(segment)).filter(Boolean);
+  const before = segments
+    .slice(Math.max(0, index - 3), index)
+    .map(({ segment }) => clean(segment))
+    .filter(Boolean);
+  const after = segments
+    .slice(index + 1, index + 4)
+    .map(({ segment }) => clean(segment))
+    .filter(Boolean);
   while (before.join('').length + after.join('').length + target.length > 6_000) {
     if (before.length >= after.length && before.length) before.shift();
     else if (after.length) after.pop();
@@ -38,10 +47,11 @@ export function buildWordHarvestLookup(
   source: WordHarvestSource,
 ): WordHarvestLookupRequest {
   const selectedText = clean(selection.text);
-  if (!selectedText || selectedText.length > 120) throw new Error('Select a word or phrase up to 120 characters.');
+  if (!selectedText || selectedText.length > 120)
+    throw new Error('Select a word or phrase up to 120 characters.');
   const range = selection.range;
   const node = range.startContainer;
-  const element = node.nodeType === Node.ELEMENT_NODE ? node as Element : node.parentElement;
+  const element = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
   const root = element?.closest('.textLayer, p, li, blockquote, td, th') ?? element;
   if (!root) throw new Error('Could not read context around the selection.');
   const fullRange = range.cloneRange();

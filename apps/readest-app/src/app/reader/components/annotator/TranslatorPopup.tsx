@@ -9,7 +9,10 @@ import { useAuth } from '@/context/AuthContext';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useTranslator } from '@/hooks/useTranslator';
-import { translateDetailedWithWordHarvest, type WordHarvestTranslationContext } from '@/services/wordharvest';
+import {
+  translateDetailedWithWordHarvest,
+  type WordHarvestTranslationContext,
+} from '@/services/wordharvest';
 import { TRANSLATOR_LANGS } from '@/services/constants';
 import { isCustomTranslatorAllowed } from '@/utils/access';
 import {
@@ -68,7 +71,8 @@ const TranslatorPopup: React.FC<TranslatorPopupProps> = ({
   );
   const [targetLang, setTargetLang] = useState(settings.globalReadSettings.translateTargetLang);
   const [provider, setProvider] = useState(
-    getViewSettings(bookKey)?.translationProvider ?? settings.globalReadSettings.translationProvider,
+    getViewSettings(bookKey)?.translationProvider ??
+      settings.globalReadSettings.translationProvider,
   );
   const [translation, setTranslation] = useState<string | null>(null);
   const [definitionEn, setDefinitionEn] = useState<string | null>(null);
@@ -111,7 +115,14 @@ const TranslatorPopup: React.FC<TranslatorPopupProps> = ({
     if (selectedTranslator) {
       settings.globalReadSettings.translationProvider = selectedTranslator.name;
       setSettings(settings);
-      saveViewSettings(envConfig, bookKey, 'translationProvider', selectedTranslator.name, false, false);
+      saveViewSettings(
+        envConfig,
+        bookKey,
+        'translationProvider',
+        selectedTranslator.name,
+        false,
+        false,
+      );
       setProvider(selectedTranslator.name);
     }
   };
@@ -138,9 +149,10 @@ const TranslatorPopup: React.FC<TranslatorPopupProps> = ({
 
       try {
         const input = provider === 'wordharvest' ? text.trim() : text.replaceAll('\n', '').trim();
-        const wordHarvestResult = provider === 'wordharvest'
-          ? await translateDetailedWithWordHarvest(input, wordHarvestContext)
-          : null;
+        const wordHarvestResult =
+          provider === 'wordharvest'
+            ? await translateDetailedWithWordHarvest(input, wordHarvestContext)
+            : null;
         const translatedText = wordHarvestResult
           ? wordHarvestResult.translation
           : (await translate([input]))[0];
@@ -174,7 +186,9 @@ const TranslatorPopup: React.FC<TranslatorPopupProps> = ({
     };
 
     fetchTranslation();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, token, sourceLang, targetLang, provider, translate, wordHarvestContext]);
 
@@ -200,23 +214,27 @@ const TranslatorPopup: React.FC<TranslatorPopupProps> = ({
         <div className='overflow-y-auto p-4 font-sans'>
           <div className='mb-2 flex items-center justify-between'>
             <h1 className='text-sm font-medium'>{_('Original Text')}</h1>
-            {provider === 'wordharvest' ? <span className='text-sm'>English</span> : <Select
-              value={sourceLang}
-              onChange={handleSourceLangChange}
-              options={[
-                { value: 'AUTO', label: _('Auto Detect') },
-                ...Object.entries(translatorLangs)
-                  .sort((a, b) => a[1].localeCompare(b[1]))
-                  .map(([code, name]) => {
-                    const label =
-                      detectedSourceLang && sourceLang === 'AUTO' && code === 'AUTO'
-                        ? `${translatorLangs[detectedSourceLang] || detectedSourceLang} ` +
-                          _('(detected)')
-                        : name;
-                    return { value: code, label };
-                  }),
-              ]}
-            />}
+            {provider === 'wordharvest' ? (
+              <span className='text-sm'>English</span>
+            ) : (
+              <Select
+                value={sourceLang}
+                onChange={handleSourceLangChange}
+                options={[
+                  { value: 'AUTO', label: _('Auto Detect') },
+                  ...Object.entries(translatorLangs)
+                    .sort((a, b) => a[1].localeCompare(b[1]))
+                    .map(([code, name]) => {
+                      const label =
+                        detectedSourceLang && sourceLang === 'AUTO' && code === 'AUTO'
+                          ? `${translatorLangs[detectedSourceLang] || detectedSourceLang} ` +
+                            _('(detected)')
+                          : name;
+                      return { value: code, label };
+                    }),
+                ]}
+              />
+            )}
           </div>
           <p dir='auto' className='whitespace-pre-wrap text-base'>
             {text}
@@ -228,16 +246,20 @@ const TranslatorPopup: React.FC<TranslatorPopupProps> = ({
         <div className='overflow-y-auto p-4 font-sans'>
           <div className='mb-2 flex items-center justify-between'>
             <h2 className='text-sm font-medium'>{_('Translated Text')}</h2>
-            {provider === 'wordharvest' ? <span className='text-sm'>Tiếng Việt</span> : <Select
-              value={targetLang}
-              onChange={handleTargetLangChange}
-              options={[
-                { value: '', label: _('System Language') },
-                ...Object.entries(translatorLangs)
-                  .sort((a, b) => a[1].localeCompare(b[1]))
-                  .map(([code, name]) => ({ value: code, label: name })),
-              ]}
-            />}
+            {provider === 'wordharvest' ? (
+              <span className='text-sm'>Tiếng Việt</span>
+            ) : (
+              <Select
+                value={targetLang}
+                onChange={handleTargetLangChange}
+                options={[
+                  { value: '', label: _('System Language') },
+                  ...Object.entries(translatorLangs)
+                    .sort((a, b) => a[1].localeCompare(b[1]))
+                    .map(([code, name]) => ({ value: code, label: name })),
+                ]}
+              />
+            )}
           </div>
           {loading ? (
             <p className='text-base-content/80 italic'>{_('Loading...')}</p>

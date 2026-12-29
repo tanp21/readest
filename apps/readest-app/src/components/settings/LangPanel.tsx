@@ -37,7 +37,11 @@ import CustomTranslators from './CustomTranslators';
 import WordLensPanel from './WordLensPanel';
 import ColorInput from './theme/ColorInput';
 import { PiTranslate } from 'react-icons/pi';
-import { pingWordHarvest, setWordHarvestToken as saveWordHarvestToken, wordHarvestAvailable } from '@/services/wordharvest';
+import {
+  pingWordHarvest,
+  setWordHarvestToken as saveWordHarvestToken,
+  wordHarvestAvailable,
+} from '@/services/wordharvest';
 
 const LangPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset }) => {
   const _ = useTranslation();
@@ -455,7 +459,10 @@ const LangPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset 
 
       {wordHarvestAvailable() && (
         <BoxedList title='WordHarvest' data-setting-id='settings.language.wordharvest'>
-          <SettingsRow label='Pair token' description='Copy it from WordHarvest Settings → Readest.'>
+          <SettingsRow
+            label='Pair token'
+            description='Copy it from WordHarvest Settings → Readest.'
+          >
             <input
               className='input input-bordered eink-bordered w-48 max-w-full'
               type='password'
@@ -465,10 +472,28 @@ const LangPanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset 
               aria-label='WordHarvest pair token'
             />
           </SettingsRow>
-          <SettingsRow label='Connection' description={wordHarvestStatus || 'Then add Learn with WordHarvest in Customize Toolbar.'}>
+          <SettingsRow
+            label='Connection'
+            description={
+              wordHarvestStatus || 'Then add Learn with WordHarvest in Customize Toolbar.'
+            }
+          >
             <div className='flex gap-2'>
-              <button className='btn btn-ghost eink-bordered' type='button' onClick={() => void checkWordHarvest()}>Check</button>
-              <button className='btn btn-contrast' type='button' disabled={!wordHarvestToken.trim()} onClick={() => void pairWordHarvest()}>Pair</button>
+              <button
+                className='btn btn-ghost eink-bordered'
+                type='button'
+                onClick={() => void checkWordHarvest()}
+              >
+                Check
+              </button>
+              <button
+                className='btn btn-contrast'
+                type='button'
+                disabled={!wordHarvestToken.trim()}
+                onClick={() => void pairWordHarvest()}
+              >
+                Pair
+              </button>
             </div>
           </SettingsRow>
         </BoxedList>

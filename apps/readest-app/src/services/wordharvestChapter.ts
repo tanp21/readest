@@ -132,7 +132,9 @@ export const findChapterOccurrenceCfis = (
 ): string[] => {
   const cfis: string[] = [];
   const matches = occurrencesInSentence(sentence.text, surfaceForm);
-  for (const start of occurrenceIndex === undefined ? matches : matches.slice(occurrenceIndex, occurrenceIndex + 1)) {
+  for (const start of occurrenceIndex === undefined
+    ? matches
+    : matches.slice(occurrenceIndex, occurrenceIndex + 1)) {
     const first = sentence.characterMap[start];
     const last = sentence.characterMap[start + surfaceForm.length - 1];
     if (!first || !last) continue;
