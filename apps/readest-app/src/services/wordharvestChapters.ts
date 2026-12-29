@@ -6,8 +6,11 @@ export interface WordHarvestChapterOption {
 }
 
 export const getWordHarvestChapterOptions = (bookDoc: BookDoc): WordHarvestChapterOption[] => {
+  // A book may still be loading its spine when the reader renders.
+  const sections = bookDoc.sections ?? [];
+  if (!sections.length) return [];
   const labels = new Map<number, string>();
-  const sectionIndex = new Map(bookDoc.sections.map((section, index) => [section.id, index]));
+  const sectionIndex = new Map(sections.map((section, index) => [section.id, index]));
 
   const visit = (items: TOCItem[]) => {
     for (const item of items) {
@@ -21,7 +24,7 @@ export const getWordHarvestChapterOptions = (bookDoc: BookDoc): WordHarvestChapt
   };
   visit(bookDoc.toc ?? []);
 
-  return bookDoc.sections.map((section, index) => ({
+  return sections.map((section, index) => ({
     index,
     label: labels.get(index) ?? section.href ?? `Chapter ${index + 1}`,
   }));
